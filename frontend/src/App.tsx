@@ -89,8 +89,10 @@ export default function App() {
     try {
       const data = await apiRequest<OrderRecord[]>('/api/orders', {}, actor.accessToken);
       setOrders(data);
-      if (data.length > 0 && !selectedOrderId) {
+      if (data.length > 0 && (!selectedOrderId || !data.some((o) => o.id === selectedOrderId))) {
         setSelectedOrderId(data[0].id);
+      } else if (data.length === 0) {
+        setSelectedOrderId('');
       }
     } catch (err) {
       setErrorMsg((err as Error).message);
@@ -108,6 +110,8 @@ export default function App() {
   useEffect(() => {
     if (!selectedOrderId || !activeActor) return;
     setLiveEvents([]);
+    setEta(null);
+    setSupportReply(null);
     const es = createOrderStream(selectedOrderId, activeActor.accessToken);
 
     es.onmessage = (msg) => {
