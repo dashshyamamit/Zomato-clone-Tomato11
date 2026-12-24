@@ -37,6 +37,10 @@ export interface DelayClassificationInput {
 export function classifyDelayReason(input: DelayClassificationInput): DelayReason {
   const now = input.nowMs ?? Date.now();
 
+  if (input.status === OrderStatus.DELIVERED || input.status === OrderStatus.CANCELLED) {
+    return 'ON_TIME';
+  }
+
   if (input.status === OrderStatus.PLACED) {
     return 'PAYMENT_PENDING';
   }
@@ -71,8 +75,16 @@ const TEMPLATE_REPLIES: Record<DelayReason, (status: string, etaMinutes: number)
     `Your food is ready! We are currently matching a nearby rider for pickup. Estimated arrival is about ${eta} minutes.`,
   RIDER_OFFLINE: (_status, eta) =>
     `Your rider's live location hasn't updated in the last minute. We are monitoring the handoff; estimated arrival is about ${eta} minutes.`,
-  ON_TIME: (status, eta) =>
-    `Your order is currently ${status} and progressing on schedule. Estimated arrival is in about ${eta} minutes.`,
+  ON_TIME: (status, eta) => {
+    if (status === OrderStatus.DELIVERED) {
+      return 'Your order has been delivered. Enjoy your meal!';
+    }
+    if (status === OrderStatus.CANCELLED) {
+      return 'Your order was cancelled. If you were charged, any applicable refund will be processed shortly.';
+    }
+    const unit = eta === 1 ? 'minute' : 'minutes';
+    return `Your order is currently ${status} and progressing on schedule. Estimated arrival is in about ${eta} ${unit}.`;
+  },
 };
 
 @Injectable()

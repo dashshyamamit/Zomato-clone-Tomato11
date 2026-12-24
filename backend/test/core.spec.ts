@@ -140,6 +140,18 @@ describe('Tomato Live Core Rules', () => {
           nowMs: now,
         }),
       ).toBe('RIDER_OFFLINE');
+
+      expect(
+        classifyDelayReason({
+          status: OrderStatus.DELIVERED,
+          acceptedAt: new Date(now - 40 * 60_000),
+          readyAt: new Date(now - 25 * 60_000),
+          prepMinutes: 15,
+          riderId: 'rider-1',
+          riderLastSeenMs: now - 120_000,
+          nowMs: now,
+        }),
+      ).toBe('ON_TIME');
     });
   });
 
